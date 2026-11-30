@@ -1,6 +1,7 @@
 .expo/
 android/
 dist/
+drizzle/
 example/
 expo-env.d.ts
 ios/

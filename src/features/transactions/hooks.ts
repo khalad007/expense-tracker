@@ -1,0 +1,44 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import * as repository from '@/features/transactions/repository';
+import { queryKeys } from '@/lib/queryKeys';
+
+export function useTransactions() {
+  return useQuery({ queryKey: queryKeys.transactions.all, queryFn: repository.getAll });
+}
+
+export function useTransaction(id: string) {
+  return useQuery({
+    queryKey: queryKeys.transactions.byId(id),
+    queryFn: () => repository.getById(id),
+  });
+}
+
+export function useTransactionTotals(range?: repository.TransactionDateRange) {
+  return useQuery({
+    queryKey: queryKeys.transactions.totals(range),
+    queryFn: () => repository.getTotalsByType(range),
+  });
+}
+
+function useInvalidateTransactions() {
+  const queryClient = useQueryClient();
+
+  return () => queryClient.invalidateQueries({ queryKey: queryKeys.transactions.all });
+}
+
+export function useCreateTransaction() {
+  return useMutation({ mutationFn: repository.create, onSuccess: useInvalidateTransactions() });
+}
+
+export function useUpdateTransaction() {
+  return useMutation({
+    mutationFn: ({ id, changes }: { id: string; changes: repository.UpdateTransaction }) =>
+      repository.update(id, changes),
+    onSuccess: useInvalidateTransactions(),
+  });
+}
+
+export function useRemoveTransaction() {
+  return useMutation({ mutationFn: repository.remove, onSuccess: useInvalidateTransactions() });
+}
