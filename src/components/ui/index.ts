@@ -1,6 +1,9 @@
 export { Button } from '@/components/ui/Button';
 export { Card } from '@/components/ui/Card';
+export { CategoryChip } from '@/components/ui/CategoryChip';
 export { EmptyState } from '@/components/ui/EmptyState';
 export { FAB } from '@/components/ui/FAB';
+export { FormField } from '@/components/ui/FormField';
 export { Screen } from '@/components/ui/Screen';
+export { SegmentedControl } from '@/components/ui/SegmentedControl';
 export { Text } from '@/components/ui/Text';

@@ -7,10 +7,11 @@ export function useTransactions() {
   return useQuery({ queryKey: queryKeys.transactions.all, queryFn: repository.getAll });
 }
 
-export function useTransaction(id: string) {
+export function useTransaction(id?: string) {
   return useQuery({
-    queryKey: queryKeys.transactions.byId(id),
-    queryFn: () => repository.getById(id),
+    queryKey: queryKeys.transactions.byId(id ?? ''),
+    queryFn: () => (id ? repository.getById(id) : null),
+    enabled: Boolean(id),
   });
 }
 
@@ -39,6 +40,8 @@ export function useUpdateTransaction() {
   });
 }
 
-export function useRemoveTransaction() {
+export function useDeleteTransaction() {
   return useMutation({ mutationFn: repository.remove, onSuccess: useInvalidateTransactions() });
 }
+
+export const useRemoveTransaction = useDeleteTransaction;

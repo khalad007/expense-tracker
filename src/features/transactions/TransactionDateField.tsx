@@ -1,0 +1,52 @@
+import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
+import { useState } from 'react';
+import { Keyboard, Platform } from 'react-native';
+
+import { Button } from '@/components/ui';
+import { maximumTransactionDate } from '@/features/transactions/schema';
+import { useTheme } from '@/hooks/useTheme';
+
+export type TransactionDateFieldProps = {
+  value: Date;
+  onChange: (date: Date) => void;
+  disabled: boolean;
+};
+
+export function TransactionDateField({ value, onChange, disabled }: TransactionDateFieldProps) {
+  const [open, setOpen] = useState(false);
+  const { isDark } = useTheme();
+  const maximumDate = maximumTransactionDate();
+  const options = {
+    value,
+    maximumDate,
+    mode: 'date' as const,
+    onValueChange: (_event: unknown, date: Date) => onChange(date),
+  };
+
+  return (
+    <>
+      <Button
+        variant="secondary"
+        disabled={disabled}
+        label={open ? 'Done' : value.toLocaleDateString()}
+        accessibilityLabel={open ? 'Done selecting date' : `Date, ${value.toLocaleDateString()}`}
+        onPress={() => {
+          Keyboard.dismiss();
+          if (Platform.OS === 'android') {
+            DateTimePickerAndroid.open(options);
+          } else {
+            setOpen(!open);
+          }
+        }}
+      />
+      {open && (
+        <DateTimePicker
+          {...options}
+          display="inline"
+          themeVariant={isDark ? 'dark' : 'light'}
+          disabled={disabled}
+        />
+      )}
+    </>
+  );
+}

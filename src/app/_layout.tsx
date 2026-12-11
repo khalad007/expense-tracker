@@ -31,7 +31,9 @@ function StartupMessage({ message, failed = false }: { message: string; failed?:
   return (
     <Screen>
       <View className="flex-1 items-center justify-center gap-3">
-        {!failed && <ActivityIndicator color={colors.primary} />}
+        {!failed && (
+          <ActivityIndicator color={Platform.OS === 'web' ? undefined : colors.primary} />
+        )}
         <Text accessibilityRole={failed ? 'alert' : undefined} className="text-center">
           {message}
         </Text>
