@@ -25,9 +25,9 @@ export function fromMinorUnits(value: number): number {
   return value / MINOR_UNITS;
 }
 
-export function formatMoney(minor: number, currency: string): string {
-  assertMinorUnits(minor);
-  const digits = Math.abs(minor).toString().padStart(3, '0');
+export function formatMoney(minor: number | bigint, currency: string): string {
+  if (typeof minor === 'number') assertMinorUnits(minor);
+  const digits = String(minor < 0 ? -minor : minor).padStart(3, '0');
   const decimal =
     `${minor < 0 ? '-' : ''}${digits.slice(0, -2)}.${digits.slice(-2)}` as `${number}`;
   return new Intl.NumberFormat(undefined, {

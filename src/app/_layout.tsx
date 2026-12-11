@@ -6,6 +6,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Platform, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { Screen, Text } from '@/components/ui';
 import { initializeDatabase, type Database } from '@/db/client';
@@ -128,38 +129,40 @@ export default function RootLayout() {
   }, [isDark]);
 
   return (
-    <ThemeProvider
-      value={{
-        ...baseTheme,
-        colors: {
-          ...baseTheme.colors,
-          background: colors.background,
-          card: colors.surface,
-          text: colors.text,
-          primary: colors.primary,
-          border: colors.border,
-          notification: colors.expense,
-        },
-      }}
-    >
-      <StatusBar style={isDark ? 'light' : 'dark'} />
-      <QueryClientProvider client={queryClient}>
-        <DatabaseGate>
-          <Stack
-            screenOptions={{
-              headerStyle: { backgroundColor: colors.surface },
-              headerTintColor: colors.text,
-              contentStyle: { backgroundColor: colors.background },
-            }}
-          >
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen
-              name="add-transaction"
-              options={{ presentation: 'modal', title: 'Add Transaction' }}
-            />
-          </Stack>
-        </DatabaseGate>
-      </QueryClientProvider>
-    </ThemeProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <ThemeProvider
+        value={{
+          ...baseTheme,
+          colors: {
+            ...baseTheme.colors,
+            background: colors.background,
+            card: colors.surface,
+            text: colors.text,
+            primary: colors.primary,
+            border: colors.border,
+            notification: colors.expense,
+          },
+        }}
+      >
+        <StatusBar style={isDark ? 'light' : 'dark'} />
+        <QueryClientProvider client={queryClient}>
+          <DatabaseGate>
+            <Stack
+              screenOptions={{
+                headerStyle: { backgroundColor: colors.surface },
+                headerTintColor: colors.text,
+                contentStyle: { backgroundColor: colors.background },
+              }}
+            >
+              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+              <Stack.Screen
+                name="add-transaction"
+                options={{ presentation: 'modal', title: 'Add Transaction' }}
+              />
+            </Stack>
+          </DatabaseGate>
+        </QueryClientProvider>
+      </ThemeProvider>
+    </GestureHandlerRootView>
   );
 }

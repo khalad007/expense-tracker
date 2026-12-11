@@ -1,5 +1,5 @@
 import type { CategoryType } from '@/db/schema';
-import type { TransactionDateRange } from '@/features/transactions/repository';
+import type { TransactionDateRange, TransactionFilters } from '@/features/transactions/repository';
 
 export const queryKeys = {
   accounts: {
@@ -11,6 +11,7 @@ export const queryKeys = {
   },
   transactions: {
     all: ['transactions'] as const,
+    filtered: (filters: TransactionFilters) => ['transactions', 'list', filters] as const,
     byId: (id: string) => ['transactions', 'detail', id] as const,
     totals: ({ startDate, endDate }: TransactionDateRange = {}) =>
       ['transactions', 'totals', startDate, endDate] as const,

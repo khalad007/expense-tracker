@@ -3,8 +3,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as repository from '@/features/transactions/repository';
 import { queryKeys } from '@/lib/queryKeys';
 
-export function useTransactions() {
-  return useQuery({ queryKey: queryKeys.transactions.all, queryFn: repository.getAll });
+export function useTransactions(filters: repository.TransactionFilters = {}) {
+  return useQuery({
+    queryKey: queryKeys.transactions.filtered(filters),
+    queryFn: () => repository.getFiltered(filters),
+  });
 }
 
 export function useTransaction(id?: string) {

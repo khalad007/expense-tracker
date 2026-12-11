@@ -1,11 +1,26 @@
-import { and, desc, eq, gte, lte, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, lte, or, sql } from 'drizzle-orm';
 import { randomUUID } from 'expo-crypto';
 
 import { getDatabase } from '@/db/client';
-import { accounts, categories, transactions, type NewTransaction } from '@/db/schema';
+import {
+  accounts,
+  categories,
+  transactions,
+  type NewTransaction,
+  type TransactionType,
+} from '@/db/schema';
 
 export type CreateTransaction = Omit<NewTransaction, 'id' | 'createdAt' | 'updatedAt'>;
 export type UpdateTransaction = Partial<CreateTransaction>;
+
+export type TransactionFilters = {
+  search?: string;
+  type?: 'all' | TransactionType;
+  categoryId?: string;
+  accountId?: string;
+  dateFrom?: number;
+  dateTo?: number;
+};
 
 export type TransactionDateRange = {
   startDate?: number;
@@ -21,8 +36,39 @@ function selectWithDetails() {
 }
 
 export async function getAll() {
-  return selectWithDetails().orderBy(desc(transactions.date), desc(transactions.createdAt)).all();
+  return getFiltered();
 }
+
+export async function getFiltered({
+  search,
+  type,
+  categoryId,
+  accountId,
+  dateFrom,
+  dateTo,
+}: TransactionFilters = {}) {
+  const term = search?.trim();
+  return selectWithDetails()
+    .where(
+      and(
+        term
+          ? or(
+              sql`instr(lower(${transactions.note}), lower(${term})) > 0`,
+              sql`instr(lower(${categories.name}), lower(${term})) > 0`,
+            )
+          : undefined,
+        type && type !== 'all' ? eq(transactions.type, type) : undefined,
+        categoryId ? eq(transactions.categoryId, categoryId) : undefined,
+        accountId ? eq(transactions.accountId, accountId) : undefined,
+        dateFrom === undefined ? undefined : gte(transactions.date, dateFrom),
+        dateTo === undefined ? undefined : lte(transactions.date, dateTo),
+      ),
+    )
+    .orderBy(desc(transactions.date), desc(transactions.createdAt))
+    .all();
+}
+
+export type TransactionWithDetails = Awaited<ReturnType<typeof getFiltered>>[number];
 
 export async function getById(id: string) {
   return selectWithDetails().where(eq(transactions.id, id)).get() ?? null;
