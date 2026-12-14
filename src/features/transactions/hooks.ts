@@ -1,9 +1,36 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 
 import * as repository from '@/features/transactions/repository';
-import { queryKeys } from '@/lib/queryKeys';
 import { useInvalidateLedger } from '@/hooks/useInvalidateLedger';
+import { queryKeys } from '@/lib/queryKeys';
 
+export function useMonthSummary(start: number, end: number) {
+  return useQuery({
+    queryKey: queryKeys.transactions.monthSummary(start, end),
+    queryFn: () => repository.getMonthSummary(start, end),
+  });
+}
+
+export function useTopExpenseCategories(start: number, end: number, limit = 3) {
+  return useQuery({
+    queryKey: queryKeys.transactions.topExpenseCategories(start, end, limit),
+    queryFn: () => repository.getTopExpenseCategories(start, end, limit),
+  });
+}
+
+export function useDailyExpenseTotals(start: number, end: number) {
+  return useQuery({
+    queryKey: queryKeys.transactions.dailyExpenseTotals(start, end),
+    queryFn: () => repository.getDailyExpenseTotals(start, end),
+  });
+}
+
+export function useRecentTransactions(limit = 5) {
+  return useQuery({
+    queryKey: queryKeys.transactions.recent(limit),
+    queryFn: () => repository.getRecent(limit),
+  });
+}
 export function useTransactions(filters: repository.TransactionFilters = {}) {
   return useQuery({
     queryKey: queryKeys.transactions.filtered(filters),

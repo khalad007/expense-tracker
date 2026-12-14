@@ -29,6 +29,26 @@ export async function getAllWithBalance() {
   return details().orderBy(asc(accounts.name)).all();
 }
 
+export async function getTotalBalance() {
+  const rows = getDatabase().all<{
+    currency: string;
+    total: string;
+    maxAccountTransactions: number;
+  }>(sql`
+    with account_balances as (
+      select upper(a.currency) as currency,
+        a.initial_balance + coalesce(sum(case t.type when 'income' then t.amount else -t.amount end), 0) as balance,
+        count(t.id) as transaction_count
+      from accounts a left join transactions t on t.account_id = a.id
+      group by a.id
+    )
+    select currency, cast(sum(balance) as text) as total,
+      max(transaction_count) as maxAccountTransactions
+    from account_balances group by currency order by currency
+  `);
+  return rows.map(({ total, ...row }) => ({ ...row, total: BigInt(total) }));
+}
+
 export async function getById(id: string) {
   return details().where(eq(accounts.id, id)).get() ?? null;
 }

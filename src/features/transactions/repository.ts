@@ -2,6 +2,7 @@ import { and, desc, eq, gte, lte, or, sql } from 'drizzle-orm';
 import { randomUUID } from 'expo-crypto';
 
 import { getDatabase } from '@/db/client';
+import { endOfDay, startOfDay } from '@/lib/dates';
 import {
   accounts,
   categories,
@@ -69,6 +70,103 @@ export async function getFiltered({
 }
 
 export type TransactionWithDetails = Awaited<ReturnType<typeof getFiltered>>[number];
+
+export async function getRecent(limit = 5) {
+  return selectWithDetails()
+    .orderBy(desc(transactions.date), desc(transactions.createdAt))
+    .limit(limit)
+    .all();
+}
+
+export async function getMonthSummary(monthStart: number, monthEnd: number) {
+  const rows = getDatabase().all<{
+    currency: string;
+    income: string;
+    expense: string;
+    net: string;
+    transactionCount: number;
+  }>(sql`
+    with monthly as (
+      select upper(a.currency) as currency,
+        sum(case when t.type = 'income' then t.amount else 0 end) as income,
+        sum(case when t.type = 'expense' then t.amount else 0 end) as expense,
+        count(*) as transactionCount
+      from transactions t join accounts a on a.id = t.account_id
+      where t.date between ${monthStart} and ${monthEnd}
+      group by upper(a.currency)
+    )
+    select currency, cast(income as text) as income, cast(expense as text) as expense,
+      cast(income - expense as text) as net, transactionCount
+    from monthly order by currency
+  `);
+  return rows.map(({ income, expense, net, ...row }) => ({
+    ...row,
+    income: BigInt(income),
+    expense: BigInt(expense),
+    net: BigInt(net),
+  }));
+}
+
+export async function getTopExpenseCategories(monthStart: number, monthEnd: number, limit = 3) {
+  const rows = getDatabase().all<{
+    categoryId: string;
+    name: string;
+    icon: typeof categories.$inferSelect.icon;
+    color: string;
+    currency: string;
+    total: string;
+    percentage: number;
+  }>(sql`
+    with category_totals as (
+      select c.id as categoryId, c.name, c.icon, c.color, upper(a.currency) as currency,
+        sum(t.amount) as total
+      from transactions t join accounts a on a.id = t.account_id
+        join categories c on c.id = t.category_id
+      where t.type = 'expense' and t.date between ${monthStart} and ${monthEnd}
+      group by upper(a.currency), c.id
+    ), ranked as (
+      select *, sum(total) over (partition by currency) as currencyTotal,
+        row_number() over (partition by currency order by total desc, name, categoryId) as position
+      from category_totals
+    )
+    select categoryId, name, icon, color, currency, cast(total as text) as total,
+      100.0 * total / currencyTotal as percentage
+    from ranked where position <= ${limit} order by currency, position
+  `);
+  return rows.map(({ total, ...row }) => ({ ...row, total: BigInt(total) }));
+}
+
+export async function getDailyExpenseTotals(monthStart: number, monthEnd: number) {
+  // Bind local day boundaries so SQLite uses the device's calendar on every platform.
+  const days = [];
+  for (let day = startOfDay(new Date(monthStart)); day.getTime() <= monthEnd;) {
+    const dayEnd = endOfDay(day).getTime();
+    days.push(
+      sql`(${day.getTime()}, ${Math.max(day.getTime(), monthStart)}, ${Math.min(dayEnd, monthEnd)})`,
+    );
+    day = new Date(dayEnd + 1);
+  }
+  if (!days.length) return [];
+  const rows = getDatabase().all<{
+    day: number;
+    currency: string;
+    total: string;
+    monthTotal: string;
+  }>(sql`
+    with days(day, first, last) as (values ${sql.join(days, sql`, `)})
+    select d.day, upper(a.currency) as currency, cast(sum(t.amount) as text) as total,
+      cast(sum(sum(t.amount)) over (partition by upper(a.currency)) as text) as monthTotal
+    from days d join transactions t on t.date between d.first and d.last
+      join accounts a on a.id = t.account_id
+    where t.type = 'expense'
+    group by d.day, upper(a.currency) order by d.day, currency
+  `);
+  return rows.map(({ total, monthTotal, ...row }) => ({
+    ...row,
+    total: BigInt(total),
+    monthTotal: BigInt(monthTotal),
+  }));
+}
 
 export async function getById(id: string) {
   return selectWithDetails().where(eq(transactions.id, id)).get() ?? null;

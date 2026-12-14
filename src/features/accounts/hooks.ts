@@ -4,6 +4,13 @@ import * as repository from '@/features/accounts/repository';
 import { useInvalidateLedger } from '@/hooks/useInvalidateLedger';
 import { queryKeys } from '@/lib/queryKeys';
 
+export function useTotalBalance() {
+  return useQuery({
+    queryKey: queryKeys.accounts.totalBalance,
+    queryFn: repository.getTotalBalance,
+  });
+}
+
 export function useAccounts() {
   return useQuery({ queryKey: queryKeys.accounts.all, queryFn: repository.getAll });
 }

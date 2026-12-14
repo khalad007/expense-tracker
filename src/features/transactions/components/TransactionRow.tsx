@@ -13,8 +13,8 @@ import { formatMoney } from '@/lib/money';
 type RowProps = {
   item: TransactionWithDetails;
   onEdit: (id: string) => void;
-  onDelete: (id: string) => void;
-  onOpen: (id: string, close: () => void) => void;
+  onDelete?: (id: string) => void;
+  onOpen?: (id: string, close: () => void) => void;
 };
 
 export const TransactionRow = memo(function TransactionRow({
@@ -34,12 +34,12 @@ export const TransactionRow = memo(function TransactionRow({
   }, [close, id, onEdit]);
   const remove = useCallback(() => {
     close();
-    onDelete(id);
+    onDelete?.(id);
   }, [close, id, onDelete]);
   const markOpen = useCallback(
     (next: SwipeDirection) => {
       setDirection(next);
-      onOpen(id, close);
+      onOpen?.(id, close);
     },
     [close, id, onOpen],
   );
@@ -47,6 +47,52 @@ export const TransactionRow = memo(function TransactionRow({
   const editRevealed = direction === SwipeDirection.RIGHT;
   const deleteRevealed = direction === SwipeDirection.LEFT;
   const income = type === 'income';
+
+  const content = (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityActions={
+        onDelete ? [{ name: 'delete', label: 'Delete transaction' }] : undefined
+      }
+      onAccessibilityAction={(event) => {
+        if (event.nativeEvent.actionName === 'delete') remove();
+      }}
+      onPress={edit}
+      className="min-h-20 flex-row items-center gap-3 border-b border-slate-200 bg-white px-3 py-3 dark:border-slate-700 dark:bg-slate-900"
+    >
+      <View
+        className="h-10 w-10 items-center justify-center rounded-full"
+        style={{ backgroundColor: category.color }}
+      >
+        <Ionicons name={category.icon} color="#fff" size={20} />
+      </View>
+      <View className="min-w-0 flex-1">
+        <Text numberOfLines={1} className="font-semibold">
+          {category.name}
+        </Text>
+        {note ? (
+          <Text variant="muted" numberOfLines={1}>
+            {note}
+          </Text>
+        ) : null}
+        <Text variant="caption" numberOfLines={1}>
+          {account.name}
+        </Text>
+      </View>
+      <Text
+        numberOfLines={1}
+        className={
+          income
+            ? 'max-w-[55%] font-semibold !text-green-700 dark:!text-green-300'
+            : 'max-w-[55%] font-semibold !text-red-700 dark:!text-red-300'
+        }
+      >
+        {income ? '+' : '−'}
+        {formatMoney(amount, account.currency)}
+      </Text>
+    </Pressable>
+  );
+  if (!onDelete || !onOpen) return content;
 
   return (
     <Swipeable
@@ -78,46 +124,7 @@ export const TransactionRow = memo(function TransactionRow({
         </Pressable>
       )}
     >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityActions={[{ name: 'delete', label: 'Delete transaction' }]}
-        onAccessibilityAction={(event) => {
-          if (event.nativeEvent.actionName === 'delete') remove();
-        }}
-        onPress={edit}
-        className="min-h-20 flex-row items-center gap-3 border-b border-slate-200 bg-white px-3 py-3 dark:border-slate-700 dark:bg-slate-900"
-      >
-        <View
-          className="h-10 w-10 items-center justify-center rounded-full"
-          style={{ backgroundColor: category.color }}
-        >
-          <Ionicons name={category.icon} color="#fff" size={20} />
-        </View>
-        <View className="min-w-0 flex-1">
-          <Text numberOfLines={1} className="font-semibold">
-            {category.name}
-          </Text>
-          {note ? (
-            <Text variant="muted" numberOfLines={1}>
-              {note}
-            </Text>
-          ) : null}
-          <Text variant="caption" numberOfLines={1}>
-            {account.name}
-          </Text>
-        </View>
-        <Text
-          numberOfLines={1}
-          className={
-            income
-              ? 'max-w-[55%] font-semibold !text-green-700 dark:!text-green-300'
-              : 'max-w-[55%] font-semibold !text-red-700 dark:!text-red-300'
-          }
-        >
-          {income ? '+' : '−'}
-          {formatMoney(amount, account.currency)}
-        </Text>
-      </Pressable>
+      {content}
     </Swipeable>
   );
 });

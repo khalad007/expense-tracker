@@ -13,3 +13,6 @@ export { Screen } from '@/components/ui/Screen';
 export { SearchBar } from '@/components/ui/SearchBar';
 export { SegmentedControl } from '@/components/ui/SegmentedControl';
 export { Text } from '@/components/ui/Text';
+export { ProgressBar } from '@/components/ui/ProgressBar';
+export { Skeleton } from '@/components/ui/Skeleton';
+export { StatCard } from '@/components/ui/StatCard';
