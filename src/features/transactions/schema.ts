@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { toMinorUnits } from '@/lib/money';
+import { amountSchema } from '@/lib/amountSchema';
 
 export function maximumTransactionDate() {
   const limit = new Date();
@@ -9,37 +9,9 @@ export function maximumTransactionDate() {
   return limit;
 }
 
-const amount = z
-  .string()
-  .trim()
-  .transform((value, context) => {
-    if (!/^\d*[.,]\d{1,2}$|^\d+$/.test(value)) {
-      context.addIssue({
-        code: 'custom',
-        message: 'Enter a positive amount with up to two decimal places.',
-      });
-      return z.NEVER;
-    }
-
-    const [whole, fraction = ''] = value.split(/[.,]/);
-    // Convert the parts separately so large amounts retain their exact cents.
-    try {
-      const minor = toMinorUnits(Number(whole)) + toMinorUnits(Number('0.' + fraction));
-      if (Number.isSafeInteger(minor)) {
-        if (minor > 0) return minor;
-        context.addIssue({ code: 'custom', message: 'Amount must be greater than zero.' });
-        return z.NEVER;
-      }
-    } catch {
-      // Out-of-range amounts are reported on the field below.
-    }
-    context.addIssue({ code: 'custom', message: 'Amount is too large.' });
-    return z.NEVER;
-  });
-
 export const transactionFormSchema = z.object({
   type: z.enum(['income', 'expense']),
-  amount,
+  amount: amountSchema(true),
   categoryId: z.string({ error: 'Choose a category.' }).trim().min(1, 'Choose a category.'),
   accountId: z.string({ error: 'Choose an account.' }).trim().min(1, 'Choose an account.'),
   date: z

@@ -1,34 +1,49 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { skipToken, useMutation, useQuery } from '@tanstack/react-query';
 
 import * as repository from '@/features/accounts/repository';
+import { useInvalidateLedger } from '@/hooks/useInvalidateLedger';
 import { queryKeys } from '@/lib/queryKeys';
 
 export function useAccounts() {
   return useQuery({ queryKey: queryKeys.accounts.all, queryFn: repository.getAll });
 }
 
-function useInvalidateAccounts() {
-  const queryClient = useQueryClient();
+export function useAccountsWithBalance() {
+  return useQuery({
+    queryKey: [...queryKeys.accounts.all, 'summary'],
+    queryFn: repository.getAllWithBalance,
+  });
+}
 
-  return () =>
-    Promise.all([
-      queryClient.invalidateQueries({ queryKey: queryKeys.accounts.all }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.transactions.all }),
-    ]);
+export function useAccount(id?: string) {
+  return useQuery({
+    queryKey: [...queryKeys.accounts.all, 'detail', id],
+    queryFn: id ? () => repository.getById(id) : skipToken,
+  });
 }
 
 export function useCreateAccount() {
-  return useMutation({ mutationFn: repository.create, onSuccess: useInvalidateAccounts() });
+  return useMutation({ mutationFn: repository.create, onSuccess: useInvalidateLedger() });
 }
 
 export function useUpdateAccount() {
   return useMutation({
     mutationFn: ({ id, changes }: { id: string; changes: repository.UpdateAccount }) =>
       repository.update(id, changes),
-    onSuccess: useInvalidateAccounts(),
+    onSuccess: useInvalidateLedger(),
   });
 }
 
-export function useRemoveAccount() {
-  return useMutation({ mutationFn: repository.remove, onSuccess: useInvalidateAccounts() });
+export function useDeleteAccount() {
+  return useMutation({ mutationFn: repository.remove, onSuccess: useInvalidateLedger() });
 }
+
+export function useReassignAndDeleteAccount() {
+  return useMutation({
+    mutationFn: ({ id, targetId }: { id: string; targetId: string }) =>
+      repository.reassignAndRemove(id, targetId),
+    onSuccess: useInvalidateLedger(),
+  });
+}
+
+export const useRemoveAccount = useDeleteAccount;

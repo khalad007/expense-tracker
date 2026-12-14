@@ -1,5 +1,9 @@
 export { Button } from '@/components/ui/Button';
 export { Card } from '@/components/ui/Card';
+export { ColorPicker } from '@/components/ui/ColorPicker';
+export { IconPicker } from '@/components/ui/IconPicker';
+export { ListItem } from '@/components/ui/ListItem';
+export { SectionTitle } from '@/components/ui/SectionTitle';
 export { CategoryChip } from '@/components/ui/CategoryChip';
 export { EmptyState } from '@/components/ui/EmptyState';
 export { FAB } from '@/components/ui/FAB';

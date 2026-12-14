@@ -1,7 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 
 import * as repository from '@/features/transactions/repository';
 import { queryKeys } from '@/lib/queryKeys';
+import { useInvalidateLedger } from '@/hooks/useInvalidateLedger';
 
 export function useTransactions(filters: repository.TransactionFilters = {}) {
   return useQuery({
@@ -25,11 +26,7 @@ export function useTransactionTotals(range?: repository.TransactionDateRange) {
   });
 }
 
-function useInvalidateTransactions() {
-  const queryClient = useQueryClient();
-
-  return () => queryClient.invalidateQueries({ queryKey: queryKeys.transactions.all });
-}
+const useInvalidateTransactions = useInvalidateLedger;
 
 export function useCreateTransaction() {
   return useMutation({ mutationFn: repository.create, onSuccess: useInvalidateTransactions() });
