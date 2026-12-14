@@ -8,14 +8,20 @@ function localDateInput(date: Date) {
     .join('-');
 }
 
-export function TransactionDateField({ value, onChange, disabled }: TransactionDateFieldProps) {
+export function TransactionDateField({
+  value,
+  onChange,
+  disabled,
+  label = 'Date',
+  maximumDate = maximumTransactionDate(),
+}: TransactionDateFieldProps) {
   const { colors, isDark } = useTheme();
   return (
     <input
-      aria-label="Date"
+      aria-label={label}
       type="date"
       value={localDateInput(value)}
-      max={localDateInput(maximumTransactionDate())}
+      max={maximumDate ? localDateInput(maximumDate) : undefined}
       onChange={(event) => {
         if (event.currentTarget.value) onChange(new Date(event.currentTarget.value + 'T00:00:00'));
       }}

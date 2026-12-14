@@ -10,15 +10,22 @@ export type TransactionDateFieldProps = {
   value: Date;
   onChange: (date: Date) => void;
   disabled: boolean;
+  label?: string;
+  maximumDate?: Date | null;
 };
 
-export function TransactionDateField({ value, onChange, disabled }: TransactionDateFieldProps) {
+export function TransactionDateField({
+  value,
+  onChange,
+  disabled,
+  label = 'Date',
+  maximumDate = maximumTransactionDate(),
+}: TransactionDateFieldProps) {
   const [open, setOpen] = useState(false);
   const { isDark } = useTheme();
-  const maximumDate = maximumTransactionDate();
   const options = {
     value,
-    maximumDate,
+    maximumDate: maximumDate ?? undefined,
     mode: 'date' as const,
     onValueChange: (_event: unknown, date: Date) => onChange(date),
   };
@@ -29,7 +36,9 @@ export function TransactionDateField({ value, onChange, disabled }: TransactionD
         variant="secondary"
         disabled={disabled}
         label={open ? 'Done' : value.toLocaleDateString()}
-        accessibilityLabel={open ? 'Done selecting date' : `Date, ${value.toLocaleDateString()}`}
+        accessibilityLabel={
+          open ? 'Done selecting date' : `${label}, ${value.toLocaleDateString()}`
+        }
         onPress={() => {
           Keyboard.dismiss();
           if (Platform.OS === 'android') {

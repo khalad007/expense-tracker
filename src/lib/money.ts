@@ -25,6 +25,17 @@ export function fromMinorUnits(value: number): number {
   return value / MINOR_UNITS;
 }
 
+const compactFormat = new Intl.NumberFormat('en', {
+  notation: 'compact',
+  maximumFractionDigits: 1,
+});
+
+const smallNumberFormat = new Intl.NumberFormat('en', { maximumFractionDigits: 2 });
+
+export function formatCompactNumber(value: number): string {
+  return Math.abs(value) < 1 ? smallNumberFormat.format(value) : compactFormat.format(value);
+}
+
 export function formatMoney(minor: number | bigint, currency: string): string {
   if (typeof minor === 'number') assertMinorUnits(minor);
   const digits = String(minor < 0 ? -minor : minor).padStart(3, '0');

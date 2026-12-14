@@ -2,7 +2,7 @@ import { and, desc, eq, gte, lte, or, sql } from 'drizzle-orm';
 import { randomUUID } from 'expo-crypto';
 
 import { getDatabase } from '@/db/client';
-import { endOfDay, startOfDay } from '@/lib/dates';
+import { endOfDay, localDatePeriods, startOfDay } from '@/lib/dates';
 import {
   accounts,
   categories,
@@ -70,6 +70,124 @@ export async function getFiltered({
 }
 
 export type TransactionWithDetails = Awaited<ReturnType<typeof getFiltered>>[number];
+
+export async function getExpenseByCategory(
+  dateFrom: number,
+  dateTo: number,
+  type: TransactionType,
+) {
+  const rows = getDatabase().all<{
+    categoryId: string;
+    name: string;
+    icon: typeof categories.$inferSelect.icon;
+    color: string;
+    currency: string;
+    total: string;
+    percentage: number;
+  }>(sql`
+    with grouped as (
+      select c.id as categoryId, c.name, c.icon, c.color, upper(a.currency) as currency, sum(t.amount) as amount
+      from transactions t join categories c on c.id = t.category_id join accounts a on a.id = t.account_id
+      where t.date between ${dateFrom} and ${dateTo} and t.type = ${type}
+      group by c.id, upper(a.currency)
+    )
+    select categoryId, name, icon, color, currency, cast(amount as text) as total,
+      100.0 * amount / sum(amount) over (partition by currency) as percentage
+    from grouped order by currency, amount desc, categoryId
+  `);
+  return rows.map(({ total, ...row }) => ({ ...row, total: BigInt(total) }));
+}
+
+function statsPeriods(dateFrom: number, dateTo: number, unit: 'day' | 'month') {
+  const periods = JSON.stringify(localDatePeriods({ dateFrom, dateTo }, unit));
+  return sql`select value ->> '$.key' as period, value ->> '$.first' as first,
+    value ->> '$.last' as last from json_each(${periods})`;
+}
+
+export async function getMonthlyTotals(dateFrom: number, dateTo: number) {
+  const rows = getDatabase().all<{
+    month: number;
+    currency: string;
+    income: string;
+    expense: string;
+  }>(sql`
+    with periods as (${statsPeriods(dateFrom, dateTo, 'month')})
+    select p.period as month, upper(a.currency) as currency,
+      cast(sum(case when t.type = 'income' then t.amount else 0 end) as text) as income,
+      cast(sum(case when t.type = 'expense' then t.amount else 0 end) as text) as expense
+    from periods p join transactions t on t.date between p.first and p.last join accounts a on a.id = t.account_id
+    group by p.period, upper(a.currency) order by p.period, currency
+  `);
+  return rows.map(({ income, expense, ...row }) => ({
+    ...row,
+    income: BigInt(income),
+    expense: BigInt(expense),
+  }));
+}
+
+export async function getDailyTotals(dateFrom: number, dateTo: number, type: TransactionType) {
+  const rows = getDatabase().all<{ day: number; currency: string; total: string }>(sql`
+    with periods as (${statsPeriods(dateFrom, dateTo, 'day')})
+    select p.period as day, upper(a.currency) as currency, cast(sum(t.amount) as text) as total
+    from periods p join transactions t on t.date between p.first and p.last join accounts a on a.id = t.account_id
+    where t.type = ${type}
+    group by p.period, upper(a.currency) order by p.period, currency
+  `);
+  return rows.map(({ total, ...row }) => ({ ...row, total: BigInt(total) }));
+}
+
+export async function getRangeSummary(dateFrom: number, dateTo: number) {
+  const rows = getDatabase().all<{
+    currency: string;
+    income: string;
+    expense: string;
+    net: string;
+    transactionCount: number;
+    expenseId: string | null;
+    expenseAmount: string | null;
+    expenseCategory: string | null;
+    expenseDate: number | null;
+  }>(sql`
+    with filtered as (
+      select t.*, upper(a.currency) as currency, c.name as category
+      from transactions t join accounts a on a.id = t.account_id join categories c on c.id = t.category_id
+      where t.date between ${dateFrom} and ${dateTo}
+    ), totals as (
+      select currency, sum(case when type = 'income' then amount else 0 end) as income,
+        sum(case when type = 'expense' then amount else 0 end) as expense, count(*) as transactionCount
+      from filtered group by currency
+    ), expenses as (
+      select *, row_number() over (partition by currency order by amount desc, date desc, created_at desc, id) as rank
+      from filtered where type = 'expense'
+    )
+    select totals.currency, cast(income as text) as income, cast(expense as text) as expense,
+      cast(income - expense as text) as net, transactionCount,
+      expenses.id as expenseId, cast(expenses.amount as text) as expenseAmount,
+      expenses.category as expenseCategory, expenses.date as expenseDate
+    from totals left join expenses on totals.currency = expenses.currency and expenses.rank = 1
+    order by totals.currency
+  `);
+  return rows.map(
+    ({ income, expense, net, expenseId, expenseAmount, expenseCategory, expenseDate, ...row }) => ({
+      ...row,
+      income: BigInt(income),
+      expense: BigInt(expense),
+      net: BigInt(net),
+      biggestExpense:
+        expenseId !== null &&
+        expenseAmount !== null &&
+        expenseCategory !== null &&
+        expenseDate !== null
+          ? {
+              id: expenseId,
+              amount: BigInt(expenseAmount),
+              category: expenseCategory,
+              date: expenseDate,
+            }
+          : null,
+    }),
+  );
+}
 
 export async function getRecent(limit = 5) {
   return selectWithDetails()

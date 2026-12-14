@@ -1,8 +1,38 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
+import type { TransactionType } from '@/db/schema';
+import type { DateRange } from '@/lib/dates';
 
 import * as repository from '@/features/transactions/repository';
 import { useInvalidateLedger } from '@/hooks/useInvalidateLedger';
 import { queryKeys } from '@/lib/queryKeys';
+
+export function useExpenseByCategory({ dateFrom, dateTo }: DateRange, type: TransactionType) {
+  return useQuery({
+    queryKey: queryKeys.transactions.stats('category', dateFrom, dateTo, type),
+    queryFn: () => repository.getExpenseByCategory(dateFrom, dateTo, type),
+  });
+}
+
+export function useMonthlyTotals({ dateFrom, dateTo }: DateRange) {
+  return useQuery({
+    queryKey: queryKeys.transactions.stats('monthly', dateFrom, dateTo),
+    queryFn: () => repository.getMonthlyTotals(dateFrom, dateTo),
+  });
+}
+
+export function useDailyTotals({ dateFrom, dateTo }: DateRange, type: TransactionType) {
+  return useQuery({
+    queryKey: queryKeys.transactions.stats('daily', dateFrom, dateTo, type),
+    queryFn: () => repository.getDailyTotals(dateFrom, dateTo, type),
+  });
+}
+
+export function useRangeSummary({ dateFrom, dateTo }: DateRange) {
+  return useQuery({
+    queryKey: queryKeys.transactions.stats('summary', dateFrom, dateTo),
+    queryFn: () => repository.getRangeSummary(dateFrom, dateTo),
+  });
+}
 
 export function useMonthSummary(start: number, end: number) {
   return useQuery({
