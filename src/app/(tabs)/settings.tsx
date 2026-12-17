@@ -20,6 +20,11 @@ export default function Settings() {
           title="Accounts"
           onPress={() => router.push('/manage/accounts')}
         />
+        <ListItem
+          icon={<ItemIcon icon="pie-chart-outline" />}
+          title="Budgets"
+          onPress={() => router.push('/budgets')}
+        />
       </Card>
       <EmptyState
         icon="settings-outline"

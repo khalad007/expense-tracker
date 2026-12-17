@@ -1,7 +1,7 @@
-import { asc, count, eq, sql } from 'drizzle-orm';
+import { and, ne, asc, count, eq, sql } from 'drizzle-orm';
 import { randomUUID } from 'expo-crypto';
-import { getDatabase } from '@/db/client';
-import { accounts, transactions, type NewAccount } from '@/db/schema';
+import { getDatabase, type LedgerTransaction } from '@/db/client';
+import { budgets, accounts, transactions, type NewAccount } from '@/db/schema';
 
 export type CreateAccount = Omit<NewAccount, 'id' | 'createdAt' | 'updatedAt'>;
 export type UpdateAccount = Partial<CreateAccount>;
@@ -77,6 +77,19 @@ export async function create(values: CreateAccount) {
   }, immediate);
 }
 
+function checkCurrencyRemoval(tx: LedgerTransaction, id: string, currency: string) {
+  if (
+    tx.select().from(budgets).where(eq(budgets.currency, currency)).get() &&
+    !tx
+      .select()
+      .from(accounts)
+      .where(and(eq(accounts.currency, currency), ne(accounts.id, id)))
+      .get()
+  )
+    throw new Error(
+      'Remove ' + currency + ' budgets before removing the last account in this currency.',
+    );
+}
 export async function update(id: string, changes: UpdateAccount) {
   return getDatabase().transaction((tx) => {
     const existing = tx
@@ -90,6 +103,7 @@ export async function update(id: string, changes: UpdateAccount) {
     if (existing.usageCount && currency !== existing.row.currency) {
       throw new Error('Currency is locked for accounts with transactions.');
     }
+    if (currency !== existing.row.currency) checkCurrencyRemoval(tx, id, existing.row.currency);
     checkName(tx.select({ id: accounts.id, name: accounts.name }).from(accounts).all(), name, id);
     return tx
       .update(accounts)
@@ -124,6 +138,7 @@ function deleteAccount(id: string, targetId?: string) {
         `This account is used by ${source.usageCount} transaction(s). Choose a destination before deleting.`,
       );
     }
+    checkCurrencyRemoval(tx, id, source.row.currency);
     tx.delete(accounts).where(eq(accounts.id, id)).run();
   }, immediate);
 }

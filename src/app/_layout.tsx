@@ -156,6 +156,10 @@ export default function RootLayout() {
             >
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
               <Stack.Screen
+                name="budgets/edit"
+                options={{ presentation: 'modal', title: 'Add budget' }}
+              />
+              <Stack.Screen
                 name="add-transaction"
                 options={{ presentation: 'modal', title: 'Add Transaction' }}
               />

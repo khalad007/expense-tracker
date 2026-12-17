@@ -1,6 +1,6 @@
 import type Ionicons from '@expo/vector-icons/Ionicons';
 import { sql } from 'drizzle-orm';
-import { check, index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { check, unique, index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 const accountTypes = ['cash', 'bank', 'card', 'other'] as const;
 const entryTypes = ['income', 'expense'] as const;
@@ -72,3 +72,24 @@ export type Category = typeof categories.$inferSelect;
 export type NewCategory = typeof categories.$inferInsert;
 export type Transaction = typeof transactions.$inferSelect;
 export type NewTransaction = typeof transactions.$inferInsert;
+
+export const budgets = sqliteTable(
+  'budgets',
+  {
+    id: text('id').primaryKey().notNull(),
+    categoryId: text('category_id').references(() => categories.id, { onDelete: 'cascade' }),
+    amount: integer('amount').notNull(),
+    currency: text('currency').notNull(),
+    createdAt: integer('created_at').notNull().$defaultFn(Date.now),
+    updatedAt: integer('updated_at').notNull().$defaultFn(Date.now),
+  },
+  (t) => [
+    unique('budgets_category_currency').on(t.categoryId, t.currency),
+    check(
+      'budgets_positive_minor_units',
+      sql`typeof(${t.amount}) = 'integer' AND ${t.amount} BETWEEN 1 AND 9007199254740991`,
+    ),
+  ],
+);
+export type Budget = typeof budgets.$inferSelect;
+export type NewBudget = typeof budgets.$inferInsert;

@@ -22,6 +22,8 @@ async function openDatabase() {
 
 export type Database = Awaited<ReturnType<typeof openDatabase>>;
 
+export type LedgerTransaction = Parameters<Parameters<Database['transaction']>[0]>[0];
+
 export let db: Database | undefined;
 let opening: Promise<Database> | undefined;
 

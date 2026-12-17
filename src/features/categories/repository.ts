@@ -1,7 +1,13 @@
-import { asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import { randomUUID } from 'expo-crypto';
 import { getDatabase } from '@/db/client';
-import { categories, transactions, type NewCategory, type CategoryType } from '@/db/schema';
+import {
+  budgets,
+  categories,
+  transactions,
+  type NewCategory,
+  type CategoryType,
+} from '@/db/schema';
 
 export type CreateCategory = Omit<NewCategory, 'id' | 'createdAt'>;
 export type UpdateCategory = Partial<CreateCategory>;
@@ -75,6 +81,11 @@ export async function update(id: string, changes: UpdateCategory) {
     if (existing.usageCount && type !== existing.row.type) {
       throw new Error('Type is locked for categories with transactions.');
     }
+    if (
+      type !== existing.row.type &&
+      tx.select().from(budgets).where(eq(budgets.categoryId, id)).get()
+    )
+      throw new Error('Remove category budgets before changing type.');
     checkName(
       tx
         .select({ id: categories.id, name: categories.name })
@@ -107,6 +118,18 @@ function deleteCategory(id: string, targetId?: string) {
       if (!target || target.id === id || target.type !== source.row.type) {
         throw new Error('Choose another category of the same type.');
       }
+      for (const budget of tx.select().from(budgets).where(eq(budgets.categoryId, id)).all()) {
+        const conflict = tx
+          .select()
+          .from(budgets)
+          .where(and(eq(budgets.categoryId, targetId), eq(budgets.currency, budget.currency)))
+          .get();
+        if (!conflict)
+          tx.update(budgets)
+            .set({ categoryId: targetId, updatedAt: Date.now() })
+            .where(eq(budgets.id, budget.id))
+            .run();
+      }
       tx.update(transactions)
         .set({ categoryId: targetId, updatedAt: Date.now() })
         .where(eq(transactions.categoryId, id))
@@ -116,6 +139,7 @@ function deleteCategory(id: string, targetId?: string) {
         `This category is used by ${source.usageCount} transaction(s). Choose a destination before deleting.`,
       );
     }
+    tx.delete(budgets).where(eq(budgets.categoryId, id)).run();
     tx.delete(categories).where(eq(categories.id, id)).run();
   }, immediate);
 }

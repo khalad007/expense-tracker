@@ -1,3 +1,5 @@
+import { BudgetSummaryCard } from '@/features/budgets/components/BudgetSummaryCard';
+import { useBudgetsWithSpending } from '@/features/budgets/hooks';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Platform, RefreshControl, View } from 'react-native';
@@ -50,7 +52,8 @@ export default function Home() {
   const daily = useDailyExpenseTotals(start, end);
   const top = useTopExpenseCategories(start, end);
   const recent = useRecentTransactions();
-  const queries = [balances, summary, daily, top, recent];
+  const budgets = useBudgetsWithSpending(start, end);
+  const queries = [budgets, balances, summary, daily, top, recent];
   const [refreshing, setRefreshing] = useState(false);
 
   async function refresh() {
@@ -147,6 +150,7 @@ export default function Home() {
       ) : (
         <>
           <BalanceCard totals={balanceTotals} primary={primary} />
+          {empty && <BudgetSummaryCard rows={budgets.data ?? []} />}
           {empty ? (
             <Card className="gap-3">
               <EmptyState
@@ -197,6 +201,7 @@ export default function Home() {
                 </View>
               </Card>
               <TopCategories rows={top.data ?? []} primary={primary} />
+              <BudgetSummaryCard rows={budgets.data ?? []} />
               <RecentTransactions rows={recent.data ?? []} onEdit={edit} onSeeAll={seeAll} />
             </>
           )}

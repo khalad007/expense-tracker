@@ -48,3 +48,15 @@ export function formatMoney(minor: number | bigint, currency: string): string {
     maximumFractionDigits: 2,
   }).format(decimal);
 }
+
+export function currencySymbol(currency: string) {
+  return (
+    new Intl.NumberFormat(undefined, {
+      style: 'currency',
+      currency,
+      currencyDisplay: 'narrowSymbol',
+    })
+      .formatToParts(0)
+      .find(({ type }) => type === 'currency')?.value ?? currency
+  );
+}

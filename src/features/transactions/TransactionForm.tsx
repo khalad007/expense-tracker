@@ -1,3 +1,5 @@
+import { currencySymbol } from '@/lib/money';
+import { BudgetHint } from '@/features/budgets/components/BudgetHint';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useRef } from 'react';
@@ -62,18 +64,6 @@ function initialValues(accounts: Account[], transaction?: Transaction): Transact
   };
 }
 
-function currencySymbol(currency: string) {
-  return (
-    new Intl.NumberFormat(undefined, {
-      style: 'currency',
-      currency,
-      currencyDisplay: 'narrowSymbol',
-    })
-      .formatToParts(0)
-      .find(({ type }) => type === 'currency')?.value ?? currency
-  );
-}
-
 type TransactionFormProps = {
   accounts: Account[];
   transaction?: Transaction;
@@ -98,7 +88,10 @@ export function TransactionForm({ accounts, transaction, onClose }: TransactionF
     resolver: zodResolver(transactionFormSchema),
     defaultValues: initialValues(accounts, transaction),
   });
-  const [type, accountId] = useWatch({ control, name: ['type', 'accountId'] });
+  const [type, accountId, amount, categoryId, date] = useWatch({
+    control,
+    name: ['type', 'accountId', 'amount', 'categoryId', 'date'],
+  });
   const categories = useCategoriesByType(type ?? transaction?.type ?? 'expense');
   const account = accounts.find(({ id }) => id === accountId);
   const busy = isSubmitting || deleteTransaction.isPending;
@@ -227,6 +220,16 @@ export function TransactionForm({ accounts, transaction, onClose }: TransactionF
             </View>
           </FormField>
 
+          {type === 'expense' && account && !!categoryId && date && !!amount && (
+            <BudgetHint
+              amount={amount}
+              categoryId={categoryId}
+              currency={account.currency}
+              date={date}
+              old={transaction}
+              oldCurrency={accounts.find((a) => a.id === transaction?.accountId)?.currency}
+            />
+          )}
           <FormField label="Category" error={errors.categoryId?.message}>
             {categories.isPending && <Text variant="muted">Loading categories…</Text>}
             {categories.isError && <Text variant="muted">Could not load categories.</Text>}

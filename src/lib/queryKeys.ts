@@ -2,6 +2,12 @@ import type { CategoryType, TransactionType } from '@/db/schema';
 import type { TransactionDateRange, TransactionFilters } from '@/features/transactions/repository';
 
 export const queryKeys = {
+  budgets: {
+    all: ['budgets'] as const,
+    list: ['budgets', 'list'] as const,
+    detail: (id: string) => ['budgets', 'detail', id] as const,
+    month: (start: number, end: number) => ['budgets', 'month', start, end] as const,
+  },
   accounts: {
     all: ['accounts'] as const,
     totalBalance: ['accounts', 'total-balance'] as const,
