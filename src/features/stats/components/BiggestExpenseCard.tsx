@@ -1,3 +1,5 @@
+import { useSettingsStore } from '@/store/settingsStore';
+import { formatDate } from '@/lib/dates';
 import { Card, ListItem, SectionTitle, Text } from '@/components/ui';
 import { ItemIcon } from '@/features/management/ManagementUI';
 import { formatMoney } from '@/lib/money';
@@ -12,6 +14,7 @@ export function BiggestExpenseCard({
   currency: string;
   onOpen: (id: string) => void;
 }) {
+  const format = useSettingsStore((s) => s.dateFormat);
   const { colors } = useTheme();
   return (
     <Card className="gap-2" accessibilityLabel="Biggest expense details">
@@ -20,7 +23,7 @@ export function BiggestExpenseCard({
         <ListItem
           icon={<ItemIcon icon="arrow-up" color={colors.expense} />}
           title={expense.category}
-          subtitle={new Date(expense.date).toLocaleDateString()}
+          subtitle={formatDate(new Date(expense.date), format)}
           right={
             <Text style={{ color: colors.expense }}>{formatMoney(expense.amount, currency)}</Text>
           }

@@ -48,11 +48,12 @@ beforeEach(() => {
       })
       .run();
   db.exec(readFileSync('drizzle/20261217084518_breezy_ikaris/migration.sql', 'utf8'));
+  db.exec(readFileSync('drizzle/20261217092100_messy_killmonger/migration.sql', 'utf8'));
   db.exec('commit');
 });
 afterEach(() => {
   mockDb.$client.exec(
-    'drop table budgets; drop table transactions; drop table categories; drop table accounts',
+    'drop table app_settings;drop table budgets; drop table transactions; drop table categories; drop table accounts',
   );
 });
 afterAll(() => mockDb.$client.close());

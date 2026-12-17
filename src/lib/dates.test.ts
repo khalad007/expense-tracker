@@ -23,9 +23,13 @@ test('last month rolls back from January into the previous year', () => {
 
 test('week boundaries use local Monday and the next Monday across a DST transition', () => {
   const sunday = new Date(2026, 2, 8, 12);
-  expect(getDateRangeForPreset('week', sunday)).toEqual({
+  expect(getDateRangeForPreset('week', sunday, 'monday')).toEqual({
     dateFrom: new Date(2026, 2, 2).getTime(),
     dateTo: new Date(2026, 2, 9).getTime() - 1,
+  });
+  expect(getDateRangeForPreset('week', sunday, 'sunday')).toEqual({
+    dateFrom: new Date(2026, 2, 8).getTime(),
+    dateTo: new Date(2026, 2, 15).getTime() - 1,
   });
   expect(startOfDay(sunday)).toEqual(new Date(2026, 2, 8));
   expect(endOfDay(sunday).getTime()).toBe(new Date(2026, 2, 9).getTime() - 1);

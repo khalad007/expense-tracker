@@ -16,6 +16,7 @@ export const endOfMonth = (date: Date) =>
 export function getDateRangeForPreset(
   preset: DatePreset,
   now = new Date(),
+  firstDay: 'monday' | 'sunday' = 'monday',
 ): { dateFrom?: number; dateTo?: number } {
   switch (preset) {
     case 'all':
@@ -23,10 +24,10 @@ export function getDateRangeForPreset(
     case 'today':
       return { dateFrom: startOfDay(now).getTime(), dateTo: endOfDay(now).getTime() };
     case 'week': {
-      const daysSinceMonday = (now.getDay() + 6) % 7;
+      const daysSinceStart = (now.getDay() + (firstDay === 'monday' ? 6 : 0)) % 7;
       return {
-        dateFrom: localDay(now, -daysSinceMonday).getTime(),
-        dateTo: localDay(now, 7 - daysSinceMonday).getTime() - 1,
+        dateFrom: localDay(now, -daysSinceStart).getTime(),
+        dateTo: localDay(now, 7 - daysSinceStart).getTime() - 1,
       };
     }
     case 'month':
@@ -68,6 +69,20 @@ export function localDatePeriods({ dateFrom, dateTo }: DateRange, unit: 'day' | 
   return periods;
 }
 
+export type DateFormat = 'DMY' | 'MDY' | 'YMD';
+export function formatDate(date: Date, format: DateFormat, separator = '/') {
+  const parts = {
+    D: String(date.getDate()).padStart(2, '0'),
+    M: String(date.getMonth() + 1).padStart(2, '0'),
+    Y: String(date.getFullYear()).padStart(4, '0'),
+  };
+  return Array.from(format, (c) => parts[c as keyof typeof parts]).join(separator);
+}
+export function formatMonth(value: number | Date, format: DateFormat) {
+  const date = new Date(value);
+  const month = date.toLocaleString(undefined, { month: 'long' });
+  return format === 'YMD' ? date.getFullYear() + ' ' + month : month + ' ' + date.getFullYear();
+}
 const olderDate = new Intl.DateTimeFormat('en-GB', {
   weekday: 'short',
   day: 'numeric',
@@ -75,9 +90,9 @@ const olderDate = new Intl.DateTimeFormat('en-GB', {
   year: 'numeric',
 });
 
-export function formatSectionTitle(date: Date, now = new Date()): string {
+export function formatSectionTitle(date: Date, now = new Date(), format?: DateFormat): string {
   const day = startOfDay(date).getTime();
   if (day === startOfDay(now).getTime()) return 'Today';
   if (day === localDay(now, -1).getTime()) return 'Yesterday';
-  return olderDate.format(date);
+  return format ? formatDate(date, format) : olderDate.format(date);
 }

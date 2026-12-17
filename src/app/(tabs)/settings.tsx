@@ -1,5 +1,7 @@
+import { Preferences } from '@/features/settings/Preferences';
+import { DataSettings } from '@/features/data/DataSettings';
 import { router } from 'expo-router';
-import { Card, EmptyState, ListItem, Screen, SectionTitle, Text } from '@/components/ui';
+import { Card, ListItem, Screen, SectionTitle, Text } from '@/components/ui';
 import { ItemIcon } from '@/features/management/ManagementUI';
 
 export default function Settings() {
@@ -8,6 +10,7 @@ export default function Settings() {
       <Text variant="title" accessibilityRole="header">
         Settings
       </Text>
+      <Preferences />
       <SectionTitle>Manage</SectionTitle>
       <Card>
         <ListItem
@@ -26,11 +29,7 @@ export default function Settings() {
           onPress={() => router.push('/budgets')}
         />
       </Card>
-      <EmptyState
-        icon="settings-outline"
-        title="No settings yet"
-        description="App preferences will appear here."
-      />
+      <DataSettings />
     </Screen>
   );
 }

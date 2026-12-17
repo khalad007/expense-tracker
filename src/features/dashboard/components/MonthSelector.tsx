@@ -1,9 +1,9 @@
+import { useSettingsStore } from '@/store/settingsStore';
+import { formatMonth } from '@/lib/dates';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, View } from 'react-native';
 import { Text } from '@/components/ui';
 import { useTheme } from '@/hooks/useTheme';
-
-const monthFormat = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' });
 
 export function MonthSelector({
   month,
@@ -18,6 +18,7 @@ export function MonthSelector({
   onNext: () => void;
   onToday: () => void;
 }) {
+  const format = useSettingsStore((s) => s.dateFormat);
   const { colors } = useTheme();
   return (
     <View className="gap-1">
@@ -31,7 +32,7 @@ export function MonthSelector({
           <Ionicons name="chevron-back" color={colors.primary} size={20} />
         </Pressable>
         <Text className="min-w-32 text-center font-semibold" accessibilityLiveRegion="polite">
-          {monthFormat.format(month)}
+          {formatMonth(month, format)}
         </Text>
         <Pressable
           accessibilityRole="button"

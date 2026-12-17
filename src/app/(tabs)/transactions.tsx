@@ -1,3 +1,5 @@
+import { useLedgerRevision } from '@/features/data/hooks';
+import { useSettingsStore } from '@/store/settingsStore';
 import { router } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import {
@@ -58,7 +60,8 @@ const renderSectionHeader = ({ section }: { section: TransactionSection }) => (
 
 function TransactionSummary({ items }: { items: readonly TransactionWithDetails[] }) {
   const totals = useMemo(() => totalsByCurrency(items), [items]);
-  const values = totals.length ? totals : [{ currency: 'USD', income: 0, expense: 0, net: 0 }];
+  const preferred = useSettingsStore((s) => s.defaultCurrency);
+  const values = totals.length ? totals : [{ currency: preferred, income: 0, expense: 0, net: 0 }];
   return (
     <Card className="gap-3">
       <Text variant="subtitle">Summary</Text>
@@ -87,6 +90,10 @@ function TransactionSummary({ items }: { items: readonly TransactionWithDetails[
 }
 
 export default function Transactions() {
+  const revision = useLedgerRevision();
+  return <TransactionList key={revision} />;
+}
+function TransactionList() {
   const [search, setSearch] = useState('');
   const [type, setType] = useState<NonNullable<TransactionFilters['type']>>('all');
   const [preset, setPreset] = useState<DatePreset>('all');
@@ -95,14 +102,19 @@ export default function Transactions() {
   const [showFilters, setShowFilters] = useState(false);
   const openRow = useRef<{ id: string; close: () => void } | null>(null);
   const term = useDebounce(search.trim(), 300);
-  const range = getDateRangeForPreset(preset);
+  const { firstDayOfWeek, dateFormat } = useSettingsStore();
+  const range = getDateRangeForPreset(preset, new Date(), firstDayOfWeek);
   const filters = { search: search.trim() ? term : '', type, categoryId, accountId, ...range };
   const query = useTransactions(filters);
   const { refetch } = query;
   const items = query.data ?? noTransactions;
   const sections = useMemo(
-    () => groupTransactionsByDate(items).map((section) => ({ ...section, key: section.dateKey })),
-    [items],
+    () =>
+      groupTransactionsByDate(items, new Date(), dateFormat).map((section) => ({
+        ...section,
+        key: section.dateKey,
+      })),
+    [items, dateFormat],
   );
   const { data: categories = [] } = useCategories();
   const { data: accounts = [] } = useAccounts();

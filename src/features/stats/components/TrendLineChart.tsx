@@ -1,3 +1,5 @@
+import { useSettingsStore } from '@/store/settingsStore';
+import { formatDate } from '@/lib/dates';
 import { useState } from 'react';
 import { Platform, Pressable, View, useWindowDimensions } from 'react-native';
 import { LineChart } from 'react-native-gifted-charts';
@@ -7,8 +9,6 @@ import type { TrendPoint } from '@/features/stats/chartData';
 import { chartPointer } from '@/features/stats/components/chartPointer';
 import { useTheme } from '@/hooks/useTheme';
 import type { TransactionType } from '@/db/schema';
-
-const dateLabel = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' });
 
 export function TrendLineChart({
   points,
@@ -22,6 +22,7 @@ export function TrendLineChart({
   type: TransactionType;
 }) {
   const [active, setActive] = useState<number>();
+  const format = useSettingsStore((s) => s.dateFormat);
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
   const plot = Math.max(110, Math.min(640, width - 128));
@@ -47,7 +48,10 @@ export function TrendLineChart({
           dataPointsColor={tint}
           data={points.map(({ day, total }, index) => ({
             value: Number(total) / 100,
-            label: index % labelEvery === 0 ? dateLabel.format(day) : '',
+            label:
+              index % labelEvery === 0
+                ? formatDate(new Date(day), format).replace(/\d{4}\/|\/\d{4}/, '')
+                : '',
             onPress: web ? undefined : () => setActive(day),
           }))}
           focusEnabled={!web}
@@ -78,7 +82,7 @@ export function TrendLineChart({
       </View>
       {selected && (
         <Text variant="caption">
-          {dateLabel.format(selected.day)} · {formatMoney(selected.total, currency)}
+          {formatDate(new Date(selected.day), format)} · {formatMoney(selected.total, currency)}
         </Text>
       )}
     </Card>

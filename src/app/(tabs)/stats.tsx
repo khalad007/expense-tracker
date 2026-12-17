@@ -1,3 +1,4 @@
+import { useSettingsStore } from '@/store/settingsStore';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Platform, RefreshControl, ScrollView, View } from 'react-native';
@@ -88,6 +89,7 @@ function CategoryBreakdown({
 export default function Stats() {
   const { colors } = useTheme();
   const { selection, type, currency: chosen, setSelection, setType, setCurrency } = useStatsStore();
+  const preferred = useSettingsStore((s) => s.defaultCurrency);
   const now = new Date();
   const bounds =
     selection.preset === 'custom' ? selection.range : getDateRangeForPreset(selection.preset, now);
@@ -113,7 +115,7 @@ export default function Stats() {
   const balanceRows = balances.data ?? [];
   const currencies = [...groupTotalsByCurrency(balanceRows).keys()];
   const currency =
-    chosen && currencies.includes(chosen) ? chosen : pickDisplayCurrency(balanceRows);
+    chosen && currencies.includes(chosen) ? chosen : pickDisplayCurrency(balanceRows, preferred);
   const active = summary.data?.find((row) => row.currency === currency);
   const total = active?.[type] ?? 0n;
   const months = fillMonthlyGaps(

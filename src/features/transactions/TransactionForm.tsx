@@ -1,3 +1,4 @@
+import { useSettingsStore } from '@/store/settingsStore';
 import { currencySymbol } from '@/lib/money';
 import { BudgetHint } from '@/features/budgets/components/BudgetHint';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -38,7 +39,11 @@ const transactionTypes = [
 const inputStyle =
   'rounded-xl border border-slate-200 bg-white px-3 py-3 text-base text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-50';
 
-function initialValues(accounts: Account[], transaction?: Transaction): TransactionFormInput {
+function initialValues(
+  accounts: Account[],
+  defaultId: string | null,
+  transaction?: Transaction,
+): TransactionFormInput {
   if (transaction) {
     const { type, amount, categoryId, accountId, date, note } = transaction;
     const digits = String(amount).padStart(3, '0');
@@ -52,8 +57,7 @@ function initialValues(accounts: Account[], transaction?: Transaction): Transact
     };
   }
 
-  const initialAccount =
-    accounts.find(({ type, name }) => type === 'cash' && name === 'Cash') ?? accounts[0];
+  const initialAccount = accounts.find((a) => a.id === defaultId) ?? accounts[0];
   return {
     type: 'expense',
     amount: '',
@@ -71,6 +75,7 @@ type TransactionFormProps = {
 };
 
 export function TransactionForm({ accounts, transaction, onClose }: TransactionFormProps) {
+  const defaultId = useSettingsStore((s) => s.defaultAccountId);
   const headerHeight = useHeaderHeight();
   const { colors } = useTheme();
   const createTransaction = useCreateTransaction();
@@ -86,7 +91,7 @@ export function TransactionForm({ accounts, transaction, onClose }: TransactionF
     formState: { errors, isSubmitting },
   } = useForm<TransactionFormInput, unknown, TransactionFormValues>({
     resolver: zodResolver(transactionFormSchema),
-    defaultValues: initialValues(accounts, transaction),
+    defaultValues: initialValues(accounts, defaultId, transaction),
   });
   const [type, accountId, amount, categoryId, date] = useWatch({
     control,

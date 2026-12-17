@@ -1,7 +1,7 @@
 import { and, ne, asc, count, eq, sql } from 'drizzle-orm';
 import { randomUUID } from 'expo-crypto';
 import { getDatabase, type LedgerTransaction } from '@/db/client';
-import { budgets, accounts, transactions, type NewAccount } from '@/db/schema';
+import { appSettings, budgets, accounts, transactions, type NewAccount } from '@/db/schema';
 
 export type CreateAccount = Omit<NewAccount, 'id' | 'createdAt' | 'updatedAt'>;
 export type UpdateAccount = Partial<CreateAccount>;
@@ -139,6 +139,9 @@ function deleteAccount(id: string, targetId?: string) {
       );
     }
     checkCurrencyRemoval(tx, id, source.row.currency);
+    tx.delete(appSettings)
+      .where(and(eq(appSettings.key, 'defaultAccountId'), eq(appSettings.value, id)))
+      .run();
     tx.delete(accounts).where(eq(accounts.id, id)).run();
   }, immediate);
 }

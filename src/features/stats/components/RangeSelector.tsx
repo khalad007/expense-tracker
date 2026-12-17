@@ -1,3 +1,5 @@
+import { useSettingsStore } from '@/store/settingsStore';
+import { formatDate } from '@/lib/dates';
 import { useState } from 'react';
 import { Modal, ScrollView, View } from 'react-native';
 import { Button, Card, FilterChip, FormField, SectionTitle, Text } from '@/components/ui';
@@ -78,6 +80,7 @@ export function RangeSelector({
   onPreset: (preset: StatsPreset) => void;
   onCustom: (range: DateRange) => void;
 }) {
+  const format = useSettingsStore((s) => s.dateFormat);
   const [open, setOpen] = useState(false);
   return (
     <View className="gap-1">
@@ -97,8 +100,8 @@ export function RangeSelector({
         <FilterChip label="Custom" selected={value === 'custom'} onPress={() => setOpen(true)} />
       </ScrollView>
       <Text variant="caption">
-        {new Date(range.dateFrom).toLocaleDateString()} –{' '}
-        {new Date(range.dateTo).toLocaleDateString()}
+        {formatDate(new Date(range.dateFrom), format)} –{' '}
+        {formatDate(new Date(range.dateTo), format)}
       </Text>
       {open && (
         <CustomRange

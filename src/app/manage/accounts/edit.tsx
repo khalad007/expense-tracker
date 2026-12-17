@@ -1,3 +1,4 @@
+import { useSettingsStore } from '@/store/settingsStore';
 import { zodResolver } from '@hookform/resolvers/zod';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
@@ -43,6 +44,7 @@ function AccountForm({ account, usageCount }: { account?: Account; usageCount: n
   const update = useUpdateAccount();
   const remove = useDeleteAccount();
   const reassign = useReassignAndDeleteAccount();
+  const preferred = useSettingsStore((s) => s.defaultCurrency);
   const { colors } = useTheme();
   const {
     control,
@@ -54,7 +56,7 @@ function AccountForm({ account, usageCount }: { account?: Account; usageCount: n
     defaultValues: {
       name: account?.name ?? '',
       type: account?.type ?? 'cash',
-      currency: CURRENCIES.find((currency) => currency === account?.currency) ?? 'USD',
+      currency: CURRENCIES.find((currency) => currency === account?.currency) ?? preferred,
       initialBalance: minorToEntry(account?.initialBalance ?? 0),
     },
   });

@@ -1,3 +1,4 @@
+import { hydrateSettings } from '@/store/settingsStore';
 import { skipToken, useMutation, useQuery } from '@tanstack/react-query';
 
 import * as repository from '@/features/accounts/repository';
@@ -41,15 +42,19 @@ export function useUpdateAccount() {
   });
 }
 
+function useAccountRemoved() {
+  const invalidate = useInvalidateLedger();
+  return () => Promise.all([hydrateSettings(), invalidate()]);
+}
 export function useDeleteAccount() {
-  return useMutation({ mutationFn: repository.remove, onSuccess: useInvalidateLedger() });
+  return useMutation({ mutationFn: repository.remove, onSuccess: useAccountRemoved() });
 }
 
 export function useReassignAndDeleteAccount() {
   return useMutation({
     mutationFn: ({ id, targetId }: { id: string; targetId: string }) =>
       repository.reassignAndRemove(id, targetId),
-    onSuccess: useInvalidateLedger(),
+    onSuccess: useAccountRemoved(),
   });
 }
 

@@ -1,3 +1,4 @@
+import { useSettingsStore } from '@/store/settingsStore';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Platform, View } from 'react-native';
@@ -31,6 +32,7 @@ export default function BudgetEditor() {
     categoryId?: string;
     currency?: string;
   }>();
+  const preferred = useSettingsStore((s) => s.defaultCurrency);
   const current = useBudget(id);
   const list = useBudgets();
   const categories = useCategoriesByType('expense');
@@ -59,7 +61,7 @@ export default function BudgetEditor() {
           initialCurrency={
             currency && currencies.includes(currency)
               ? currency
-              : pickDisplayCurrency(balances.data ?? [])
+              : pickDisplayCurrency(balances.data ?? [], preferred)
           }
           initialCategory={categories.data?.find((c) => c.id === categoryId)?.id ?? ''}
         />

@@ -93,3 +93,9 @@ export const budgets = sqliteTable(
 );
 export type Budget = typeof budgets.$inferSelect;
 export type NewBudget = typeof budgets.$inferInsert;
+
+export const appSettings = sqliteTable('app_settings', {
+  key: text('key').primaryKey().notNull(),
+  value: text('value').notNull(),
+  updatedAt: integer('updated_at').notNull().$defaultFn(Date.now),
+});

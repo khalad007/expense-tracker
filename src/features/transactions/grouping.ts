@@ -1,5 +1,5 @@
 import type { TransactionWithDetails } from '@/features/transactions/repository';
-import { formatSectionTitle, startOfDay } from '@/lib/dates';
+import { type DateFormat, formatSectionTitle, startOfDay } from '@/lib/dates';
 
 type MinorTotal = number | bigint;
 type Totals = { income: bigint; expense: bigint };
@@ -21,6 +21,7 @@ export type TransactionSection = {
 export function groupTransactionsByDate(
   transactions: readonly TransactionWithDetails[],
   now = new Date(),
+  format?: DateFormat,
 ): TransactionSection[] {
   const days = new Map<number, { data: TransactionWithDetails[]; totals: Totals }>();
 
@@ -45,7 +46,7 @@ export function groupTransactionsByDate(
           totals: { income, expense },
         },
       ]) => ({
-        title: formatSectionTitle(new Date(day), now),
+        title: formatSectionTitle(new Date(day), now, format),
         dateKey: String(day),
         totalIncome: minorTotal(income),
         totalExpense: minorTotal(expense),

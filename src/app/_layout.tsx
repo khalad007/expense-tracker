@@ -1,10 +1,12 @@
 import '../../global.css';
+import { useSettingsStore, hydrateSettings } from '@/store/settingsStore';
+import { colorScheme } from 'nativewind';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
@@ -58,7 +60,10 @@ function MigrateDatabase({ db, children }: { db: Database; children: ReactNode }
     let active = true;
     Promise.resolve()
       .then(() => {
-        if (active) seedDatabase(db);
+        if (active) {
+          seedDatabase(db);
+          return hydrateSettings();
+        }
       })
       .then(
         () => {
@@ -121,12 +126,11 @@ export default function RootLayout() {
   const { colors, isDark } = useTheme();
   const baseTheme = isDark ? DarkTheme : DefaultTheme;
 
-  useEffect(() => {
-    // NativeWind follows Appearance on native. Its web selectors use the document class.
-    if (Platform.OS === 'web') {
-      document.documentElement.classList.toggle('dark', isDark);
-    }
-  }, [isDark]);
+  const mode = useSettingsStore((s) => s.themeMode);
+  useLayoutEffect(() => {
+    if (Platform.OS === 'web') document.documentElement.classList.toggle('dark', isDark);
+    else colorScheme.set(mode);
+  }, [mode, isDark]);
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
@@ -155,6 +159,14 @@ export default function RootLayout() {
               }}
             >
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+              <Stack.Screen
+                name="settings/import"
+                options={{ presentation: 'modal', title: 'Import transactions' }}
+              />
+              <Stack.Screen
+                name="settings/export"
+                options={{ presentation: 'modal', title: 'Export transactions' }}
+              />
               <Stack.Screen
                 name="budgets/edit"
                 options={{ presentation: 'modal', title: 'Add budget' }}

@@ -1,3 +1,5 @@
+import { useSettingsStore } from '@/store/settingsStore';
+import { formatDate } from '@/lib/dates';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useState } from 'react';
 import { Keyboard, Platform } from 'react-native';
@@ -21,6 +23,7 @@ export function TransactionDateField({
   label = 'Date',
   maximumDate = maximumTransactionDate(),
 }: TransactionDateFieldProps) {
+  const format = useSettingsStore((s) => s.dateFormat);
   const [open, setOpen] = useState(false);
   const { isDark } = useTheme();
   const options = {
@@ -35,10 +38,8 @@ export function TransactionDateField({
       <Button
         variant="secondary"
         disabled={disabled}
-        label={open ? 'Done' : value.toLocaleDateString()}
-        accessibilityLabel={
-          open ? 'Done selecting date' : `${label}, ${value.toLocaleDateString()}`
-        }
+        label={open ? 'Done' : formatDate(value, format)}
+        accessibilityLabel={open ? 'Done selecting date' : `${label}, ${formatDate(value, format)}`}
         onPress={() => {
           Keyboard.dismiss();
           if (Platform.OS === 'android') {

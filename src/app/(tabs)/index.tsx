@@ -1,3 +1,4 @@
+import { useSettingsStore } from '@/store/settingsStore';
 import { BudgetSummaryCard } from '@/features/budgets/components/BudgetSummaryCard';
 import { useBudgetsWithSpending } from '@/features/budgets/hooks';
 import { router } from 'expo-router';
@@ -39,6 +40,7 @@ const edit = (id: string) => router.push({ pathname: '/add-transaction', params:
 
 export default function Home() {
   const { colors } = useTheme();
+  const preferred = useSettingsStore((s) => s.defaultCurrency);
   const selected = useDashboardStore((state) => state.month);
   const moveMonth = useDashboardStore((state) => state.moveMonth);
   const goToToday = useDashboardStore((state) => state.goToToday);
@@ -66,7 +68,7 @@ export default function Home() {
   }
 
   const balanceRows = balances.data ?? [];
-  const primary = pickDisplayCurrency(balanceRows);
+  const primary = pickDisplayCurrency(balanceRows, preferred);
   const balanceTotals = groupTotalsByCurrency(balanceRows);
   const monthRows = summary.data ?? [];
   const currencies = [

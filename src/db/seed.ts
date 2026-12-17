@@ -1,6 +1,6 @@
 import { randomUUID } from 'expo-crypto';
 
-import type { Database } from '@/db/client';
+import type { Database, LedgerTransaction } from '@/db/client';
 import { accounts, categories, type NewCategory } from '@/db/schema';
 
 const defaults: Omit<NewCategory, 'id' | 'isDefault' | 'createdAt'>[] = [
@@ -18,20 +18,18 @@ const defaults: Omit<NewCategory, 'id' | 'isDefault' | 'createdAt'>[] = [
 ];
 
 export function seedDatabase(db: Database) {
-  db.transaction(
-    (tx) => {
-      if (!tx.select({ id: accounts.id }).from(accounts).limit(1).get()) {
-        tx.insert(accounts)
-          .values({ id: randomUUID(), name: 'Cash', type: 'cash', currency: 'USD' })
-          .run();
-      }
+  db.transaction(seedRows, { behavior: 'immediate' });
+}
+export function seedRows(tx: LedgerTransaction) {
+  if (!tx.select({ id: accounts.id }).from(accounts).limit(1).get()) {
+    tx.insert(accounts)
+      .values({ id: randomUUID(), name: 'Cash', type: 'cash', currency: 'USD' })
+      .run();
+  }
 
-      if (!tx.select({ id: categories.id }).from(categories).limit(1).get()) {
-        tx.insert(categories)
-          .values(defaults.map((category) => ({ ...category, id: randomUUID(), isDefault: true })))
-          .run();
-      }
-    },
-    { behavior: 'immediate' },
-  );
+  if (!tx.select({ id: categories.id }).from(categories).limit(1).get()) {
+    tx.insert(categories)
+      .values(defaults.map((category) => ({ ...category, id: randomUUID(), isDefault: true })))
+      .run();
+  }
 }

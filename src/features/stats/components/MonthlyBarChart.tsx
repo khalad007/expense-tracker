@@ -1,3 +1,5 @@
+import { useSettingsStore } from '@/store/settingsStore';
+import { formatMonth } from '@/lib/dates';
 import { useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { BarChart, type barDataItem } from 'react-native-gifted-charts';
@@ -7,7 +9,6 @@ import type { MonthlyPoint } from '@/features/stats/chartData';
 import { useTheme } from '@/hooks/useTheme';
 
 const shortMonth = new Intl.DateTimeFormat(undefined, { month: 'short' });
-const fullMonth = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' });
 
 export function MonthlyBarChart({
   months,
@@ -16,6 +17,7 @@ export function MonthlyBarChart({
   months: readonly MonthlyPoint[];
   currency: string;
 }) {
+  const format = useSettingsStore((s) => s.dateFormat);
   const { colors } = useTheme();
   const [active, setActive] = useState<number>();
   const { width } = useWindowDimensions();
@@ -72,7 +74,7 @@ export function MonthlyBarChart({
       </View>
       {selected && (
         <Text variant="caption">
-          {fullMonth.format(selected.month)} · Income {formatMoney(selected.income, currency)} ·
+          {formatMonth(selected.month, format)} · Income {formatMoney(selected.income, currency)} ·
           Expense {formatMoney(selected.expense, currency)}
         </Text>
       )}
